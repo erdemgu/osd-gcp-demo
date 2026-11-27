@@ -157,33 +157,6 @@ spec:
 
 ---
 
-## Platform Notes & Solved Issues
-
-- **Free 60-Day Red Hat OpenShift Dedicated Trial License (`osdtrial`) & Quota / Autoscaler Limits**:
-  - If you or your organization don't have an active Red Hat OpenShift Dedicated subscription, you can open a Red Hat account for free at [console.redhat.com/openshift](https://console.redhat.com/openshift) and use the **60-day trial license** for the deployment (`05-bastion-install-osd.sh` automatically detects your `osdtrial` quota and provisions the cluster using the 60-day trial SKU).
-  - **Worker vCPU Quota (`40 vCPUs`)**: `osdtrial` grants `1` cluster (`cluster|byoc|osdtrial`) and `40` worker vCPUs (`compute.node|cpu|byoc|osdtrial`) — up to **9 × `n4-standard-4` worker nodes** (`36 vCPUs`) in Multi-AZ mode (Control Plane and Infra nodes do not consume trial vCPU quota).
-  - **Cluster Autoscaler on `osdtrial` (`CLUSTERS-MGMT-400`)**: OCM's managed Cluster Autoscaler (`autoscale_clusters` capability) is only enabled on paid OSD subscriptions (`osd`). On `osdtrial`, you can either scale worker replicas manually via `ocm edit machinepool --cluster=${CLUSTER_NAME} --replicas=6 worker` or upgrade the trial cluster in-place in the OCM UI (**Upgrade from trial**).
-- **Domain Restricted Sharing (`iam.allowedPolicyMemberDomains`) & WIF Creation**:
-  - When `ocm gcp create wif-config` runs, it binds federated Red Hat principals (`principalSet://iam.googleapis.com/organizations/...`) to the OSD installer/operator service accounts in your project. If Domain Restricted Sharing (DRS) is enforced on the project, WIF creation fails.
-  - **Fix (Automated in `01-policy-check.sh`)**: `01-policy-check.sh` renders and applies `generated/policies/allowed-domains.yaml` (`allowAll: true`) before `03-iam-and-keys.sh` runs.
-- **Day-2 Operations & Cluster Upgrades with Keyless WIF (`Manual` CCO Mode)**:
-  - On WIF clusters, OpenShift's Cloud Credential Operator (`CCO`) runs in `Manual` mode (`credentialsMode: Manual`). When installing new Day-2 GCP operators/CSI drivers (such as Cloud Filestore CSI or Secret Manager CSI), a one-time WIF binding on a customer-managed Service Account (`${PREFIX}-gcp-sa`) and a keyless `"type": "external_account"` Kubernetes `Secret` in `openshift-cluster-csi-drivers` are required—which `01-prereq-filestore-psa.sh`, `01-prereq-secretmanager.sh`, and `02-deploy-secrets-csi.sh` automate end-to-end.
-  - Because `${PREFIX}-gcp-sa` is customer-managed (not an OCM-owned SA) and federated with the cluster's WIF pool via Kubernetes ServiceAccount OIDC tokens, **all Day-2 operations—including minor/z-stream cluster upgrades (`4.22` $\rightarrow$ `4.23`), `ocm gcp update wif-config`, rolling node replacements, MachinePool scaling, and creating new PVCs or `SecretProviderClass` mounts—work seamlessly with zero reconfiguration**.
-- **macOS (Intel & Apple Silicon) Compatibility**:
-  All local workstation scripts (`00` through `04`, `06`, `07`, `08`, and `workloads/sync-to-bastion.sh`) run natively on macOS:
-  1. **Automatic `ocm` Binary Selection (`darwin-arm64` / `darwin-amd64`)**: `03-iam-and-keys.sh` automatically detects `Darwin` and `arm64`/`x86_64` and uses `curl` to download the matching macOS `ocm` binary if not already installed.
-  2. **macOS `ocm.json` Config Path Support**: `04-bastion-setup.sh` checks both `~/Library/Application Support/ocm/ocm.json` (macOS default) and `~/.config/ocm/ocm.json` when copying your OCM login token to the Bastion VM.
-  3. **Automatic `lo0` Loopback Alias**: When running `./scripts/06-access-and-test.sh tunnel` on macOS, the script automatically runs `sudo ifconfig lo0 alias 127.0.0.2 up` before opening the IAP SSH tunnel.
-- **Windows WSL (WSL 2) Compatibility & Setup**:
-  1. **Clone inside the Linux filesystem (`~/...`)**: Always clone and run this repository inside your native WSL home directory (e.g., `~/osd-gcp-demo`), **not** under `/mnt/c/...`.
-  2. **Automatic `127.0.0.1` Tunnel Binding on WSL**: `00-prereq-config.sh` automatically detects WSL and sets `CONSOLE_LOCAL_IP="127.0.0.1"` in `config.env`.
-  3. **Update the Windows `hosts` File for Windows Browsers**: Running `./scripts/06-access-and-test.sh hosts` inside WSL prints a ready-to-copy **Administrator PowerShell** command to add the discovered OpenShift Dedicated Console, OAuth, and Phase 2 Cymbal app hostnames to `C:\Windows\System32\drivers\etc\hosts`.
-- **Google Cloud Shell Compatibility**:
-  - All installation, verification (`./scripts/06-access-and-test.sh test`), Phase 2 workload (`workloads/`), VM stop/start (`08-stop-start-vms.sh`), and cleanup (`07-cleanup.sh`) scripts run natively in **Google Cloud Shell** (everything except `06-access-and-test.sh hosts` and `tunnel`, which must run on the local machine where your browser is open).
-  - Clone the repository into `$HOME` (`~/osd-gcp-demo`) so `config.env` and `generated/` persist across Cloud Shell sessions, and consider running `~/osd-setup/05-bastion-install-osd.sh` inside `tmux` on the Bastion VM so a Cloud Shell browser tab timeout does not interrupt monitoring.
-
----
-
 ## Phase 2 & Phase 3 (Optional): Google Cloud Cymbal Demo Workloads
 
 Phase 2 and Phase 3 provide **three independent workload options** built around **Google Cloud Cymbal** sample applications. You can deploy any option individually or all three side-by-side:
@@ -226,3 +199,30 @@ See [**`workloads/README.md`**](workloads/README.md) and [**`workloads/docs/arch
 - [Red Hat OpenShift Cluster Manager (OCM) Hybrid Cloud Console](https://console.redhat.com/openshift)
 - [Red Hat OpenShift Cluster Manager CLI (`ocm`) Releases](https://github.com/openshift-online/ocm-cli/releases)
 - [Google Cloud: Red Hat OpenShift on Google Cloud Overview](https://docs.cloud.google.com/openshift-cluster/openshift-overview)
+
+---
+
+## Platform Notes & Solved Issues
+
+- **Free 60-Day Red Hat OpenShift Dedicated Trial License (`osdtrial`) & Quota / Autoscaler Limits**:
+  - If you or your organization don't have an active Red Hat OpenShift Dedicated subscription, you can open a Red Hat account for free at [console.redhat.com/openshift](https://console.redhat.com/openshift) and use the **60-day trial license** for the deployment (`05-bastion-install-osd.sh` automatically detects your `osdtrial` quota and provisions the cluster using the 60-day trial SKU).
+  - **Worker vCPU Quota (`40 vCPUs`)**: `osdtrial` grants `1` cluster (`cluster|byoc|osdtrial`) and `40` worker vCPUs (`compute.node|cpu|byoc|osdtrial`) — up to **9 × `n4-standard-4` worker nodes** (`36 vCPUs`) in Multi-AZ mode (Control Plane and Infra nodes do not consume trial vCPU quota).
+  - **Cluster Autoscaler on `osdtrial` (`CLUSTERS-MGMT-400`)**: OCM's managed Cluster Autoscaler (`autoscale_clusters` capability) is only enabled on paid OSD subscriptions (`osd`). On `osdtrial`, you can either scale worker replicas manually via `ocm edit machinepool --cluster=${CLUSTER_NAME} --replicas=6 worker` or upgrade the trial cluster in-place in the OCM UI (**Upgrade from trial**).
+- **Domain Restricted Sharing (`iam.allowedPolicyMemberDomains`) & WIF Creation**:
+  - When `ocm gcp create wif-config` runs, it binds federated Red Hat principals (`principalSet://iam.googleapis.com/organizations/...`) to the OSD installer/operator service accounts in your project. If Domain Restricted Sharing (DRS) is enforced on the project, WIF creation fails.
+  - **Fix (Automated in `01-policy-check.sh`)**: `01-policy-check.sh` renders and applies `generated/policies/allowed-domains.yaml` (`allowAll: true`) before `03-iam-and-keys.sh` runs.
+- **Day-2 Operations & Cluster Upgrades with Keyless WIF (`Manual` CCO Mode)**:
+  - On WIF clusters, OpenShift's Cloud Credential Operator (`CCO`) runs in `Manual` mode (`credentialsMode: Manual`). When installing new Day-2 GCP operators/CSI drivers (such as Cloud Filestore CSI or Secret Manager CSI), a one-time WIF binding on a customer-managed Service Account (`${PREFIX}-gcp-sa`) and a keyless `"type": "external_account"` Kubernetes `Secret` in `openshift-cluster-csi-drivers` are required—which `01-prereq-filestore-psa.sh`, `01-prereq-secretmanager.sh`, and `02-deploy-secrets-csi.sh` automate end-to-end.
+  - Because `${PREFIX}-gcp-sa` is customer-managed (not an OCM-owned SA) and federated with the cluster's WIF pool via Kubernetes ServiceAccount OIDC tokens, **all Day-2 operations—including minor/z-stream cluster upgrades (`4.22` $\rightarrow$ `4.23`), `ocm gcp update wif-config`, rolling node replacements, MachinePool scaling, and creating new PVCs or `SecretProviderClass` mounts—work seamlessly with zero reconfiguration**.
+- **macOS (Intel & Apple Silicon) Compatibility**:
+  All local workstation scripts (`00` through `04`, `06`, `07`, `08`, and `workloads/sync-to-bastion.sh`) run natively on macOS:
+  1. **Automatic `ocm` Binary Selection (`darwin-arm64` / `darwin-amd64`)**: `03-iam-and-keys.sh` automatically detects `Darwin` and `arm64`/`x86_64` and uses `curl` to download the matching macOS `ocm` binary if not already installed.
+  2. **macOS `ocm.json` Config Path Support**: `04-bastion-setup.sh` checks both `~/Library/Application Support/ocm/ocm.json` (macOS default) and `~/.config/ocm/ocm.json` when copying your OCM login token to the Bastion VM.
+  3. **Automatic `lo0` Loopback Alias**: When running `./scripts/06-access-and-test.sh tunnel` on macOS, the script automatically runs `sudo ifconfig lo0 alias 127.0.0.2 up` before opening the IAP SSH tunnel.
+- **Windows WSL (WSL 2) Compatibility & Setup**:
+  1. **Clone inside the Linux filesystem (`~/...`)**: Always clone and run this repository inside your native WSL home directory (e.g., `~/osd-gcp-demo`), **not** under `/mnt/c/...`.
+  2. **Automatic `127.0.0.1` Tunnel Binding on WSL**: `00-prereq-config.sh` automatically detects WSL and sets `CONSOLE_LOCAL_IP="127.0.0.1"` in `config.env`.
+  3. **Update the Windows `hosts` File for Windows Browsers**: Running `./scripts/06-access-and-test.sh hosts` inside WSL prints a ready-to-copy **Administrator PowerShell** command to add the discovered OpenShift Dedicated Console, OAuth, and Phase 2 Cymbal app hostnames to `C:\Windows\System32\drivers\etc\hosts`.
+- **Google Cloud Shell Compatibility**:
+  - All installation, verification (`./scripts/06-access-and-test.sh test`), Phase 2 workload (`workloads/`), VM stop/start (`08-stop-start-vms.sh`), and cleanup (`07-cleanup.sh`) scripts run natively in **Google Cloud Shell** (everything except `06-access-and-test.sh hosts` and `tunnel`, which must run on the local machine where your browser is open).
+  - Clone the repository into `$HOME` (`~/osd-gcp-demo`) so `config.env` and `generated/` persist across Cloud Shell sessions, and consider running `~/osd-setup/05-bastion-install-osd.sh` inside `tmux` on the Bastion VM so a Cloud Shell browser tab timeout does not interrupt monitoring.
