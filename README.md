@@ -43,6 +43,7 @@ osd-gcp-demo/
 ├── docs/
 │   ├── architecture.md                    # Detailed architecture, /20 network layout, WIF/PSC & sizing
 │   ├── architecture-review.md             # Google Cloud Well-Architected & OpenShift Security Review
+│   ├── demo-guide.md                      # Presenter runbook for live 30-45 min customer demos
 │   ├── step-by-step-guide.md              # Complete installation, live customer demo & teardown guide
 │   └── images/                            # Screenshots of OpenShift Dedicated Web Console & Cymbal Workloads
 ├── scripts/
@@ -185,6 +186,7 @@ See [**`workloads/README.md`**](workloads/README.md) and [**`workloads/docs/arch
 
 - [**Architecture Guide (`docs/architecture.md`)**](docs/architecture.md)
 - [**Architecture & Security Review (`docs/architecture-review.md`)**](docs/architecture-review.md)
+- [**Live Customer Demo Guide (`docs/demo-guide.md`)**](docs/demo-guide.md)
 - [**Step-by-Step Installation & Customer Demo Guide (`docs/step-by-step-guide.md`)**](docs/step-by-step-guide.md)
 - [**Phase 2 & 3 Workloads Overview (`workloads/README.md`)**](workloads/README.md)
 - [**Phase 2 & 3 Architecture Guide (`workloads/docs/architecture-phase2.md`)**](workloads/docs/architecture-phase2.md)
